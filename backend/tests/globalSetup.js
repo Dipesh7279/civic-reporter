@@ -1,13 +1,14 @@
-require('dotenv').config();
 const fs = require('fs');
 const path = require('path');
 const mysql = require('mysql2/promise');
+const dbConfig = require('../db-config');
 
 module.exports = async () => {
+  if (!['localhost', '127.0.0.1'].includes(dbConfig.host)) {
+  throw new Error(`Refusing to run tests against non-local database: ${dbConfig.host}`);
+}
   const conn = await mysql.createConnection({
-    host: process.env.DB_HOST,
-    user: process.env.DB_USER,
-    password: process.env.DB_PASSWORD,
+    ...dbConfig,
     multipleStatements: true,
   });
   const sql = fs
