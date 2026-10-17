@@ -1,0 +1,1 @@
+process.env.DB_NAME = 'civic_test';
