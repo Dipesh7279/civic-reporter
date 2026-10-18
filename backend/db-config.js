@@ -19,12 +19,19 @@ if (process.env.DB_CA) {
   }
   ssl = { ca };
 }
+
+
 console.log('DB connect settings:', {
   host: process.env.DB_HOST,
   port,
   sslEnabled: Boolean(ssl),
   node: process.version,
 });
+
+// On Render, a missing certificate is the most likely cause of the "offset" error
+if (process.env.RENDER && !ssl) {
+  throw new Error('DB_CA is missing or empty on Render. Set it to the full ca.pem text.');
+}
 
 module.exports = {
   host: process.env.DB_HOST,
