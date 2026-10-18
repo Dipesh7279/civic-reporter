@@ -9,8 +9,8 @@
     "test": "jest --runInBand"
   },
   "engines": {
-  "node": "20.x"
-},
+    "node": "20.x"
+  },
   "jest": {
     "testEnvironment": "node",
     "globalSetup": "./tests/globalSetup.js",

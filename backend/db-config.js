@@ -21,12 +21,6 @@ if (process.env.DB_CA) {
 }
 
 
-console.log('DB connect settings:', {
-  host: process.env.DB_HOST,
-  port,
-  sslEnabled: Boolean(ssl),
-  node: process.version,
-});
 
 // On Render, a missing certificate is the most likely cause of the "offset" error
 if (process.env.RENDER && !ssl) {

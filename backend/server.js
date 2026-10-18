@@ -4,7 +4,7 @@ const db = require('./db');
 const { runEscalation } = require('./jobs/escalation');
 
 const app = express();
-app.use(cors());
+app.use(cors({ origin: process.env.FRONTEND_URL || 'http://localhost:5173' }));
 app.use(express.json());
 
 app.get('/', (req, res) => res.send('Civic API is running'));
@@ -15,17 +15,7 @@ app.get('/health', async (req, res) => {
     res.json({ ok: true, wards: rows[0].wards });
   } catch (err) {
     console.error(err);
-    res.status(500).json({
-      ok: false,
-      error: err.message,
-      debug: {
-        host: process.env.DB_HOST,
-        port: process.env.DB_PORT,
-        caLength: (process.env.DB_CA || '').length,
-        caFileSet: Boolean(process.env.DB_CA_FILE),
-        node: process.version,
-      },
-    });
+    res.status(500).json({ ok: false });
   }
 });
 
