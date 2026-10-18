@@ -19,6 +19,12 @@ if (process.env.DB_CA) {
   }
   ssl = { ca };
 }
+console.log('DB connect settings:', {
+  host: process.env.DB_HOST,
+  port,
+  sslEnabled: Boolean(ssl),
+  node: process.version,
+});
 
 module.exports = {
   host: process.env.DB_HOST,
