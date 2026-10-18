@@ -4,16 +4,13 @@ Citizens report local problems (potholes, garbage, water leaks). The system merg
 reports by location, assigns each issue to the right officer, and escalates anything not fixed
 before its deadline.
 
-**Live demo:** <your Vercel URL>
-**API:** <your Render URL>/health
+**Live demo:** https://civic-reporter-puce.vercel.app
+**API:**https://civic-reporter-ipb5.onrender.com/health
 > The API runs on a free tier and sleeps when idle, so the first load can take about a minute.
 
-## Demo accounts
-| Role | Email | Password |
-|---|---|---|
-| Citizen | register your own | |
-| Officer | officer.w1.c1@civic.test | officer123 |
-| Admin | admin@civic.test | officer123 |
+## Try it
+Register a citizen account on the live site to report issues, see duplicate merging,
+and follow your issue's timeline.
 
 ## Key features
 - **Duplicate detection:** a new report within 50 m of an open issue of the same category becomes an upvote (bounding-box filter, then distance formula in SQL)
