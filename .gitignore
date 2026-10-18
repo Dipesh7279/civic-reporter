@@ -1,4 +1,6 @@
 node_modules/
 .env
+.env.aiven
+ca.pem
 uploads/
 dist/
