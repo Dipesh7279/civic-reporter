@@ -15,7 +15,17 @@ app.get('/health', async (req, res) => {
     res.json({ ok: true, wards: rows[0].wards });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ ok: false, error: err.message });
+    res.status(500).json({
+      ok: false,
+      error: err.message,
+      debug: {
+        host: process.env.DB_HOST,
+        port: process.env.DB_PORT,
+        caLength: (process.env.DB_CA || '').length,
+        caFileSet: Boolean(process.env.DB_CA_FILE),
+        node: process.version,
+      },
+    });
   }
 });
 
