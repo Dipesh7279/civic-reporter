@@ -93,3 +93,22 @@ test('scheduled endpoint reports a case-level escalation failure',async()=>{
    poolQuery.mockRestore();acquire.mockRestore();log.mockRestore();
  }
 });
+test('staff provisioning creates a named officer who can sign in and access the queue', async () => {
+  const exec = require('node:util').promisify(require('node:child_process').execFile);
+  const email = 'named-officer@example.invalid';
+  const password = require('node:crypto').randomBytes(24).toString('hex');
+  const env = {
+    ...process.env, DB_NAME: process.env.CIVIC_TEST_SCHEMA,
+    STAFF_EMAIL: email, STAFF_NAME: 'Test officer', STAFF_ROLE: 'officer',
+    STAFF_PASSWORD: password, STAFF_WARD: '1', STAFF_CATEGORY: '1',
+  };
+  const script = path.resolve(__dirname, '..', 'provision-staff.js');
+  await exec(process.execPath, [script], { env });
+  await expect(exec(process.execPath, [script], { env: { ...env, STAFF_ROLE: 'admin' } }))
+    .rejects.toMatchObject({ code: 1 });
+  const login = await request(app).post('/api/auth/login').send({ email, password }).expect(200);
+  expect(login.body.user).toMatchObject({ name: 'Test officer', role: 'officer' });
+  const auth = 'Bearer ' + login.body.token;
+  await request(app).get('/api/issues/assigned').set('Authorization', auth).expect(200);
+  await request(app).get('/api/analytics/summary').set('Authorization', auth).expect(403);
+});
