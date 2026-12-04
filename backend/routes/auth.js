@@ -5,7 +5,7 @@ const db = require('../db');
 
 const router = express.Router();
 
-router.post('/register', async (req, res) => {
+router.post('/register', require('../rate-limits').register, async (req, res) => {
   const { name, email, password } = req.body;
   if (!name || !email || !password) {
     return res.status(400).json({ error: 'name, email and password are required' });
@@ -26,7 +26,7 @@ router.post('/register', async (req, res) => {
   }
 });
 
-router.post('/login', async (req, res) => {
+router.post('/login', require('../rate-limits').login, async (req, res) => {
   const { email, password } = req.body;
   try {
     const [rows] = await db.query('SELECT * FROM users WHERE email = ?', [email]);
@@ -34,6 +34,10 @@ router.post('/login', async (req, res) => {
     const ok = user && await bcrypt.compare(password, user.password_hash);
     if (!ok) return res.status(401).json({ error: 'Invalid email or password' });
 
+    if(process.env.NODE_ENV==='production' && /@(demo|civic)\.test$/i.test(user.email) &&
+      !(process.env.PUBLIC_SYNTHETIC_DEMO==='true' && /^civic_demo_/.test(process.env.DB_NAME))) {
+      return res.status(403).json({error:'Synthetic accounts require a dedicated demo database'});
+    }
     const token = jwt.sign(
       { id: user.id, role: user.role, ward_id: user.ward_id, category_id: user.category_id },
       process.env.JWT_SECRET,

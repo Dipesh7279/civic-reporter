@@ -1,5 +1,5 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
-import { useAuth } from './context/AuthContext';
+import { useAuth } from './context/useAuth';
 import ReportPage from './pages/ReportPage';
 import Navbar from './components/Navbar';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -7,9 +7,6 @@ import MyIssuesPage from './pages/MyIssuesPage';
 import AuthPage from './pages/AuthPage';
 import QueuePage from './pages/QueuePage';
 import DashboardPage from './pages/DashboardPage';
-
-// Temporary placeholder, replaced in later parts
-const Soon = ({ title }) => <h1 className="p-6 text-xl">{title} (coming next)</h1>;
 
 const HOME = { citizen: '/my-issues', officer: '/queue', senior: '/queue', admin: '/dashboard' };
 

@@ -9,10 +9,11 @@
     "test": "jest --runInBand"
   },
   "engines": {
-    "node": "20.x"
+    "node": "24.x"
   },
   "jest": {
     "testEnvironment": "node",
+    "globalTeardown": "./tests/globalTeardown.js",
     "globalSetup": "./tests/globalSetup.js",
     "setupFiles": [
       "./tests/env.js"
@@ -30,7 +31,8 @@
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.4.0",
     "mysql2": "^3.24.6",
-    "node-cron": "^4.6.0"
+    "node-cron": "^4.6.0",
+    "sharp": "^0.34.5"
   },
   "devDependencies": {
     "jest": "^30.5.2",

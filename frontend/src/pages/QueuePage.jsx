@@ -1,5 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useRef, useState } from 'react';
 import api from '../api';
+import useRemote from '../useRemote';
+import CaseDetail from '../components/CaseDetail';
+import RepairForm from '../components/RepairForm';
+import Dispatch from '../components/Dispatch';
+import { useAuth } from '../context/useAuth';
 
 const BADGE = {
   reported: 'bg-slate-100 text-slate-700',
@@ -11,33 +16,22 @@ const label = (s) => s.replace('_', ' ');
 const fmt = (d) => new Date(d).toLocaleString();
 
 export default function QueuePage() {
-  const [issues, setIssues] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { user } = useAuth();
+  const { data: issues, error: loadError, revision, refresh: load } = useRemote('/issues/assigned');
   const [error, setError] = useState('');
-  const [notes, setNotes] = useState({});
   const [busyId, setBusyId] = useState(null);
-
-  async function load() {
-    try {
-      const { data } = await api.get('/issues/assigned');
-      setIssues(data);
-      setError('');
-    } catch {
-      setError('Could not load the queue');
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => { load(); }, []);
+  const startRequests = useRef(new Map());
+  const [open, setOpen] = useState(null);
 
   async function move(id, status) {
     setError('');
     setBusyId(id);
     try {
-      await api.patch(`/issues/${id}/status`, { status, note: notes[id] || '' });
-      setNotes((n) => ({ ...n, [id]: '' }));
-      await load();
+      if (!startRequests.current.has(id)) startRequests.current.set(id, crypto.randomUUID());
+      await api.patch(`/issues/${id}/status`, { status, request_id: startRequests.current.get(id) });
+
+      startRequests.current.delete(id);
+      load();
     } catch (err) {
       setError(err.response?.data?.error || 'Could not update the issue');
     } finally {
@@ -45,7 +39,8 @@ export default function QueuePage() {
     }
   }
 
-  if (loading) return <p className="p-6 text-slate-600">Loading...</p>;
+  if (!issues && loadError) return <p role="alert">{loadError}</p>;
+  if (!issues) return <p className="p-6 text-slate-600">Loading...</p>;
 
   const overdueCount = issues.filter((i) => Number(i.overdue) === 1).length;
 
@@ -63,6 +58,7 @@ export default function QueuePage() {
         </button>
       </div>
 
+      {user.role === 'admin' && <Dispatch revision={revision} onAssigned={load} />}
       {error && <p className="rounded bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 
       {issues.length === 0 && (
@@ -84,17 +80,21 @@ export default function QueuePage() {
             <tbody>
               {issues.map((i) => {
                 const overdue = Number(i.overdue) === 1;
-                const canStart = i.status === 'assigned' || i.status === 'reopened';
-                const canResolve = i.status === 'in_progress';
+                const canStart = i.assigned_to === user.id && ['assigned', 'reopened'].includes(i.status);
+                const canResolve = i.assigned_to === user.id && i.status === 'in_progress';
                 return (
                   <tr key={i.id} className={`border-t align-top ${overdue ? 'bg-red-50' : ''}`}>
                     <td className="px-3 py-3 font-semibold">{i.priority}</td>
                     <td className="px-3 py-3">
-                      <div className="font-medium">#{i.id} {i.category}</div>
+                      <div className="font-medium">
+                        #{i.id} {i.category}
+                      </div>
                       {i.description && <div className="text-slate-600">{i.description}</div>}
                       <div className="mt-1 text-xs text-slate-500">
                         {i.upvotes} upvote(s)
-                        {i.escalation_level > 0 && <span className="ml-1 text-red-600">· Escalated (level {i.escalation_level})</span>}
+                        {i.escalation_level > 0 && (
+                          <span className="ml-1 text-red-600">· Escalated (level {i.escalation_level})</span>
+                        )}
                         <a
                           className="ml-2 underline"
                           target="_blank"
@@ -106,7 +106,16 @@ export default function QueuePage() {
                       </div>
                     </td>
                     <td className="px-3 py-3">
-                      <span className={`rounded px-2 py-0.5 text-xs ${BADGE[i.status]}`}>{label(i.status)}</span>
+                      <button
+                        className="block underline"
+                        onClick={() => setOpen(open === i.id ? null : i.id)}
+                      >
+                        Case history
+                      </button>
+                      {open === i.id && <CaseDetail id={i.id} revision={revision} />}
+                      <span className={`rounded px-2 py-0.5 text-xs ${BADGE[i.status]}`}>
+                        {label(i.status)}
+                      </span>
                     </td>
                     <td className="px-3 py-3 text-xs">
                       {fmt(i.due_at)}
@@ -122,23 +131,7 @@ export default function QueuePage() {
                           Start
                         </button>
                       )}
-                      {canResolve && (
-                        <div className="space-y-2">
-                          <input
-                            className="w-44 rounded border border-slate-300 px-2 py-1"
-                            placeholder="Note (optional)"
-                            value={notes[i.id] || ''}
-                            onChange={(e) => setNotes({ ...notes, [i.id]: e.target.value })}
-                          />
-                          <button
-                            onClick={() => move(i.id, 'resolved')}
-                            disabled={busyId === i.id}
-                            className="block rounded bg-green-600 px-3 py-1.5 text-white hover:bg-green-500 disabled:opacity-50"
-                          >
-                            Resolve
-                          </button>
-                        </div>
-                      )}
+                      {canResolve && <RepairForm id={i.id} onSaved={load} />}
                       {!canStart && !canResolve && <span className="text-xs text-slate-400">No action</span>}
                     </td>
                   </tr>

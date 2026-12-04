@@ -73,6 +73,8 @@ async function seed() {
         [r.insertId, pick(citizens).id]);
     }
   }
+  await require('./migrate')(db);
+  await db.query("INSERT INTO dataset_info VALUES(1,'Includes synthetic demonstration data') ON DUPLICATE KEY UPDATE label='Includes synthetic demonstration data'");
   console.log(`Seeded ${TOTAL} issues`);
   process.exit(0);
 }
