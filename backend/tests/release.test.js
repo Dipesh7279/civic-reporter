@@ -42,3 +42,26 @@ test('pilot SQL executes and the median remains undefined for an empty cohort',a
    expect(Array.isArray(rows)).toBe(true);
  }
 });
+
+test('health returns a failure status when MySQL is unavailable',async()=>{
+ const mock=jest.spyOn(db,'query').mockRejectedValueOnce(new Error('Synthetic outage'));
+ const log=jest.spyOn(console,'error').mockImplementation(()=>{});
+ try {await request(app).get('/health').expect(500,{ok:false});}
+ finally {mock.mockRestore();log.mockRestore();}
+});
+test('scheduled endpoint reports a case-level escalation failure',async()=>{
+ const original=process.env.JOB_KEY;
+ process.env.JOB_KEY='synthetic-monitor-key';
+ const poolQuery=jest.spyOn(db,'query').mockResolvedValueOnce([[{id:300}]]);
+ const conn={beginTransaction:async()=>{},query:async()=>{throw Error('Synthetic row failure');},
+   rollback:async()=>{},release:()=>{}};
+ const acquire=jest.spyOn(db,'getConnection').mockResolvedValueOnce(conn);
+ const log=jest.spyOn(console,'error').mockImplementation(()=>{});
+ try {
+   await request(app).post('/api/jobs/escalate').expect(401);
+   await request(app).post('/api/jobs/escalate').set('x-job-key',process.env.JOB_KEY).expect(500,{ok:false});
+ } finally {
+   if(original===undefined) delete process.env.JOB_KEY;else process.env.JOB_KEY=original;
+   poolQuery.mockRestore();acquire.mockRestore();log.mockRestore();
+ }
+});

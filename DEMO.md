@@ -93,6 +93,7 @@ Push-Location backend
 npm.cmd test
 Pop-Location
 Push-Location frontend
+$env:VITE_API_URL='http://localhost:5001/api'
 npm.cmd run lint
 npm.cmd run build
 $env:DEMO_URL='http://localhost:5173'
