@@ -25,6 +25,7 @@ async function main() {
     for (const [account, role] of [
       ['asha', 'citizen'],
       ['ravi', 'citizen'],
+      ['observer','citizen'],
       ['officer', 'officer'],
       ['senior', 'senior'],
       ['admin', 'admin'],
@@ -61,7 +62,21 @@ async function main() {
       NOW()-INTERVAL 12 DAY,NOW()-INTERVAL 9 DAY,NOW()-INTERVAL 10 DAY FROM users WHERE email='asha@demo.test'`,
       [spot.latitude, spot.longitude],
     );
+    const [[before]]=await conn.query('SELECT COUNT(*) AS cases FROM issues');
     await migrate(conn);
+    async function snapshot(){
+      const [[row]]=await conn.query(`SELECT (SELECT COUNT(*) FROM issues) AS cases,
+        (SELECT COUNT(*) FROM repair_attempts WHERE decision IS NULL) AS historical,
+        (SELECT COUNT(*) FROM issue_deadlines d JOIN issues i ON d.issue_id=i.id AND d.original_due_at=i.due_at) AS original_deadlines`);
+      return row;
+    }
+    const firstPass=await snapshot();
+    await migrate(conn);
+    const repeated=await snapshot();
+    const assert=require('node:assert/strict');
+    assert.deepEqual(firstPass,{cases:before.cases,historical:1,original_deadlines:1});
+    assert.deepEqual(repeated,firstPass);
+    console.log(JSON.stringify({before,firstPass,repeated}));
     async function image(lit) {
       const svg = Buffer.from(
         `<svg width="240" height="160" xmlns="http://www.w3.org/2000/svg"><rect width="240" height="160" fill="#334155"/><path d="M100 152V44h46" stroke="#cbd5e1" fill="none" stroke-width="6"/><circle cx="144" cy="52" r="12" fill="${lit ? '#fde68a' : '#475569'}"/></svg>`,

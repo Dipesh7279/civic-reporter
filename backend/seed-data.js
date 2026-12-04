@@ -15,6 +15,8 @@ const CENTERS = [
 const TOTAL = 600;
 
 async function seed() {
+  if(process.env.NODE_ENV==='production' || !['localhost','127.0.0.1'].includes(process.env.DB_HOST))
+    throw Error('Bulk synthetic data requires local development MySQL');
   const hash = await bcrypt.hash('citizen123', 10);
   for (let i = 1; i <= 20; i++) {
     await db.query(

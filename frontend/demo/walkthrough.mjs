@@ -113,7 +113,18 @@ try {
   await neighbor.getByText(/follow this case under My issues/).waitFor();
   await neighbor.getByRole('button', { name: 'Logout' }).click();
   await login(neighbor, 'ravi');
+  const beforeResponse = neighbor.waitForResponse(r=>r.url().includes('/photos/before/') && r.status()===200);
   let detail = await openCase(neighbor, description);
+  const evidence=(await beforeResponse).url();
+  const observer=await session('observer');
+  const denied=await observer.evaluate(async address=>{
+    const r=await fetch(address,{headers:{Authorization:'Bearer '+localStorage.getItem('token')}});
+    return r.status;
+  },evidence);
+  assert.equal(denied,403);
+  await owner.getByRole('button',{name:'Logout'}).click();
+  await login(owner,'asha');
+  await openCase(owner,description);
   await detail.getByRole('img', { name: 'Before repair' }).waitFor();
   console.log('Second resident joined the case and retrieved the before photo after signing back in.');
   await report(neighbor, 'Separate lamp beside the west bench');
