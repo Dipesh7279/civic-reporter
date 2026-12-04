@@ -6,12 +6,12 @@
 
 ## Release candidate
 
-Local branch `release/verified-repairs`, application, SQL and tests at `334af00`. The branch includes the previously untracked migrations, API routes, frontend components and browser driver. Existing scratch files `frontend/App.jsx` and `SHORTLIST_MASTER_PROMPT.txt` remain outside the release. The application was tested on Windows, Node 24.14.0 and local MySQL 8. CI and both project root directories pin the same Node version. Actual Render runtime and the GitHub-hosted CI run are pending.
+Local branch `release/verified-repairs`, application, SQL and tests at `c45f060`. The branch includes the previously untracked migrations, API routes, frontend components and browser driver. Existing scratch files `frontend/App.jsx` and `SHORTLIST_MASTER_PROMPT.txt` remain outside the release. The application was tested on Windows, Node 24.14.0 and local MySQL 8. CI and both project root directories pin the same Node version. Actual Render runtime and the GitHub-hosted CI run are pending.
 
 | Evidence | Result |
 | --- | --- |
 | Local release build and lint | Passed. Vite warns about the 886 kB minified primary bundle. |
-| Local MySQL integration suite | 21/21 passed. This includes rate limits, production configuration and failure status codes for database and escalation errors. |
+| Local MySQL integration suite | 22/22 passed. A named officer signed in and read the staff queue. Duplicate provisioning preserved the original role and admin analytics returned HTTP 403. This includes rate limits, production configuration and failure status codes for database and escalation errors. |
 | Local synthetic migration backfill | 1 existing case before and after. Both migration passes produced 1 historical repair and 1 matching original deadline. |
 | Local Edge walkthrough | Both residents signed back in, shared one repair history and kept a second nearby lamp separate. An unrelated account received HTTP 403 on the linked private evidence. The reporter reopened the first attempt and confirmed the second. Admin routed the clinic case and the senior officer resolved it. |
 | Local reconciliation | 5 synthetic cases after the exercise. SQL and the dashboard agreed on 2 confirmed, 2 reopened and 2 awaiting feedback. |
@@ -33,4 +33,4 @@ The walkthrough used the runtime code at e202718. Subsequent changes added monit
 
 For pilot reporting run `backend/pilot-metrics.sql` against authorized real pilot data. Weekly confirmation is measured at seven days per attempt. Dispatch delay uses intake snapshots starting at this release. The denominator and waiting count are returned alongside the median.
 
-- Built and locally verified a civic repair workflow with 21 passing MySQL integration tests and a browser rehearsal that reconciled six synthetic repair attempts across five cases.
+- Built and locally verified a civic repair workflow with 22 passing MySQL integration tests and a browser rehearsal that reconciled six synthetic repair attempts across five cases.
