@@ -6,7 +6,7 @@
 
 ## Release candidate
 
-Local branch `release/verified-repairs`, application and tests at `23b4adf1e00d82074d2da6cc14be86a3914ec22c`. The branch includes the previously untracked migrations, API routes, frontend components and browser driver. Existing scratch files `frontend/App.jsx` and `SHORTLIST_MASTER_PROMPT.txt` remain outside the release. The application was tested on Windows, Node 24.14.0 and local MySQL 8. CI and both project root directories pin the same Node version. Actual Render runtime and the GitHub-hosted CI run are pending.
+Local branch `release/verified-repairs`, application, SQL and tests at `334af00`. The branch includes the previously untracked migrations, API routes, frontend components and browser driver. Existing scratch files `frontend/App.jsx` and `SHORTLIST_MASTER_PROMPT.txt` remain outside the release. The application was tested on Windows, Node 24.14.0 and local MySQL 8. CI and both project root directories pin the same Node version. Actual Render runtime and the GitHub-hosted CI run are pending.
 
 | Evidence | Result |
 | --- | --- |
@@ -19,7 +19,7 @@ Local branch `release/verified-repairs`, application and tests at `23b4adf1e00d8
 | Historical local results | Previous release had 14 passing tests and preserved 2,404 of 2,404 local cases. |
 | Staging / pilot | No authorized staging URLs or isolated Aiven target identified. Latency percentiles, hosted walkthrough, migration figures and real pilot outcomes remain unmeasured. |
 
-The walkthrough used the runtime code at e202718. The next commit 23b4adf added two tests and corrected a local setup command. Public endpoints inspected were `https://civic-reporter-puce.vercel.app` and `https://civic-reporter-ipb5.onrender.com/health`.
+The walkthrough used the runtime code at e202718. Subsequent changes added monitoring tests, corrected a setup command and validated pilot SQL on deterministic fixtures. At 334af00 all 21 tests passed. A four-attempt historical fixture produced one confirmation within seven days (25%). Two assigned cases with delays of 10 and 30 seconds produced a 20-second median and a separate third case still waiting. Public endpoints inspected were `https://civic-reporter-puce.vercel.app` and `https://civic-reporter-ipb5.onrender.com/health`.
 
 ## Hosted verification and recovery
 
