@@ -17,6 +17,7 @@ Local branch `release/verified-repairs`, application, SQL and tests at `334af00`
 | Local reconciliation | 5 synthetic cases after the exercise. SQL and the dashboard agreed on 2 confirmed, 2 reopened and 2 awaiting feedback. |
 | Local pilot-query fixtures | 1 additional resident supported 2 cases. The single initially unassigned case waited 59 seconds before assignment. Zero remained waiting. No fully observed weekly cohort existed. |
 | Historical local results | Previous release had 14 passing tests and preserved 2,404 of 2,404 local cases. |
+| Hosted Aiven, read-only | A MySQL session using the configured CA, certificate verification and hostname verification negotiated TLS_AES_256_GCM_SHA384. The account showed no database matching the staging naming patterns checked. Render-to-Aiven runtime verification is still pending. |
 | Staging / pilot | No authorized staging URLs or isolated Aiven target identified. Latency percentiles, hosted walkthrough, migration figures and real pilot outcomes remain unmeasured. |
 
 The walkthrough used the runtime code at e202718. Subsequent changes added monitoring tests, corrected a setup command and validated pilot SQL on deterministic fixtures. At 334af00 all 21 tests passed. A four-attempt historical fixture produced one confirmation within seven days (25%). Two assigned cases with delays of 10 and 30 seconds produced a 20-second median and a separate third case still waiting. Public endpoints inspected were `https://civic-reporter-puce.vercel.app` and `https://civic-reporter-ipb5.onrender.com/health`.
