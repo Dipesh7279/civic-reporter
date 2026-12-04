@@ -19,11 +19,11 @@ WITH first_assignment AS (
  LEFT JOIN issue_updates e ON e.issue_id=i.id AND e.new_status='assigned'
  WHERE s.initially_unassigned=1 GROUP BY i.id,i.created_at
 ), ordered AS (
- SELECT TIMESTAMPDIFF(SECOND,created_at,first_at) AS delay_seconds,
- ROW_NUMBER() OVER(ORDER BY TIMESTAMPDIFF(SECOND,created_at,first_at),id) AS position,
- COUNT(*) OVER() AS n FROM first_assignment WHERE first_at IS NOT NULL
+ SELECT first_at, TIMESTAMPDIFF(SECOND,created_at,first_at) AS delay_seconds,
+ ROW_NUMBER() OVER(ORDER BY first_at IS NULL,TIMESTAMPDIFF(SECOND,created_at,first_at),id) AS position,
+ COUNT(first_at) OVER() AS assigned_count FROM first_assignment
 )
-SELECT (SELECT COUNT(*) FROM first_assignment) AS initially_unassigned,
- (SELECT COUNT(*) FROM first_assignment WHERE first_at IS NULL) AS waiting,
- AVG(delay_seconds) AS median_seconds_among_assigned
-FROM ordered WHERE position IN (FLOOR((n+1)/2),FLOOR((n+2)/2));
+SELECT COUNT(*) AS initially_unassigned,COUNT(*)-COUNT(first_at) AS waiting,
+ AVG(CASE WHEN position IN (FLOOR((assigned_count+1)/2),FLOOR((assigned_count+2)/2))
+          THEN delay_seconds END) AS median_seconds_among_assigned
+FROM ordered;

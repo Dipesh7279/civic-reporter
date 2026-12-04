@@ -34,13 +34,41 @@ test('photos share an account quota and text reports remain available',async()=>
  await post(false).expect(400);
 });
 
-test('pilot SQL executes and the median remains undefined for an empty cohort',async()=>{
- const sql=fs.readFileSync(path.join(__dirname,'..','pilot-metrics.sql'),'utf8');
- const statements=sql.replace(/^--.*$/gm,'').split(';').filter(s=>s.trim());
- for(const s of statements) {
-   const [rows]=await db.query(s);
-   expect(Array.isArray(rows)).toBe(true);
- }
+test('pilot queries honor the seven-day cutoff, distinct witnesses and waiting cases',async()=>{
+  const mysql=require('mysql2/promise');
+  const conn=await mysql.createConnection({...require('../db-config'),database:process.env.DB_NAME});
+  const sql=fs.readFileSync(path.join(__dirname,'..','pilot-metrics.sql'),'utf8');
+  const [confirmation,support,dispatch]=sql.replace(/^--.*$/gm,'').split(';').filter(s=>s.trim());
+  try {
+    // Connection-local fixtures shadow the real tables and disappear on close.
+    for (const ddl of [
+      'repair_attempts(repaired_at DATETIME, decided_at DATETIME, decision VARCHAR(24))',
+      'issues(id INT,reporter_id INT,created_at DATETIME)',
+      'upvotes(issue_id INT,user_id INT)',
+      'case_intake(issue_id INT,initially_unassigned BOOLEAN)',
+      'issue_updates(issue_id INT,new_status VARCHAR(24),created_at DATETIME)'
+    ]) await conn.query('CREATE TEMPORARY TABLE '+ddl);
+    const [[empty]]=await conn.query(dispatch);
+    expect(empty).toMatchObject({waiting:0,median_seconds_among_assigned:null});
+    await conn.query(`INSERT INTO repair_attempts VALUES
+      ('2020-01-06','2020-01-13','confirmed'),('2020-01-07','2020-01-08','reopened'),
+      ('2020-01-08','2020-01-16','confirmed'),('2020-01-09',NULL,NULL),(NOW(),NOW(),'confirmed')`);
+    const [weeks]=await conn.query(confirmation);
+    expect(weeks).toHaveLength(1);
+    expect(weeks[0]).toMatchObject({attempts:4,confirmed:1,reopened:1,awaiting:2});
+    expect(Number(weeks[0].confirmed_pct)).toBe(25);
+    await conn.query("INSERT INTO issues VALUES (1,10,'2020-01-06'),(2,10,'2020-01-06'),(3,20,'2020-01-06'),(4,20,'2020-01-06')");
+    await conn.query('INSERT INTO upvotes VALUES (1,10),(1,30),(1,30),(2,30),(2,40)');
+    const [[witnesses]]=await conn.query(support);
+    expect(witnesses).toEqual({residents:2,cases_joined:2});
+    await conn.query('INSERT INTO case_intake VALUES (1,1),(2,1),(3,1),(4,0)');
+    await conn.query(`INSERT INTO issue_updates VALUES
+      (1,'assigned','2020-01-06 00:00:10'),(1,'assigned','2020-01-06 01:00:00'),
+      (2,'assigned','2020-01-06 00:00:30'),(4,'assigned','2020-01-06 00:00:01')`);
+    const [[routing]]=await conn.query(dispatch);
+    expect(routing).toMatchObject({initially_unassigned:3,waiting:1});
+    expect(Number(routing.median_seconds_among_assigned)).toBe(20);
+  } finally {await conn.end();}
 });
 
 test('health returns a failure status when MySQL is unavailable',async()=>{
