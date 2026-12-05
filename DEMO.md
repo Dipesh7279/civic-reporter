@@ -101,7 +101,9 @@ node demo/walkthrough.mjs
 Pop-Location
 ```
 
-### Measured results
+### Historical local demo results
+
+The table records the original local demo. The later release candidate at `c45f060` passed 22 of 22 local MySQL integration tests. See the [release evidence](RELEASE.md) for the tested commits, synthetic walkthrough counts, and outstanding hosted checks.
 
 | Check | Baseline | Upgraded workflow |
 | --- | --- | --- |

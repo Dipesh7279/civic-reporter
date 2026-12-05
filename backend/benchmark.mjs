@@ -26,6 +26,11 @@ for(const path of ['/issues/assigned',...['summary','wards','hotspots','officers
  let issued=0;
  await Promise.all(Array.from({length:Math.min(count,parallel)},async()=>{while(issued++<count)results.push(await measure());}));
  const timings=results.filter(x=>x.ok).map(x=>x.ms).sort((a,b)=>a-b);
- const percentile=p=>timings[Math.ceil(p*timings.length)-1]??null;
- console.log(JSON.stringify({path,first_after_client_idle:first,warm_requests:count,concurrency:parallel,median_ms:percentile(.5),p95_ms:percentile(.95),errors:count-timings.length}));
+ const middle=Math.floor(timings.length/2);
+ let median=null;
+ if(timings.length>0){
+   median=timings.length%2===1 ? timings[middle] : (timings[middle-1]+timings[middle])/2;
+ }
+ const p95=timings[Math.ceil(.95*timings.length)-1]??null;
+ console.log(JSON.stringify({path,first_after_client_idle:first,warm_requests:count,concurrency:Math.min(count,parallel),median_ms:median,p95_ms:p95,errors:count-timings.length}));
 }
