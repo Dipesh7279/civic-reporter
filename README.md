@@ -1,48 +1,19 @@
 # Civic Issue Reporter
 
-Citizens report local problems (potholes, garbage, water leaks). The system merges duplicate
-reports by location, assigns each issue to the right officer, and escalates anything not fixed
-before its deadline.
+Residents can follow the same streetlight repair, see the work recorded by an officer, and reopen a repair that failed. When two nearby lights are broken, residents can keep the reports separate. Each repair attempt keeps its own history.
 
-**Live demo:** https://civic-reporter-puce.vercel.app
-**API:**https://civic-reporter-ipb5.onrender.com/health
-> The API runs on a free tier and sleeps when idle, so the first load can take about a minute.
+The React frontend runs on Vercel, the Express API on Render, and MySQL on Aiven. The API assigns work by ward and category. Supervisors can route unassigned cases, inspect repeat failures, and review confirmation counts.
 
-## Try it
-Register a citizen account on the live site to report issues, see duplicate merging,
-and follow your issue's timeline.
+## Run and verify locally
 
-## Key features
-- **Duplicate detection:** a new report within 50 m of an open issue of the same category becomes an upvote (bounding-box filter, then distance formula in SQL)
-- **Auto-assignment:** the least-loaded officer for the ward and category
-- **SLA escalation:** officer, then senior, then admin; every issue escalates to a level exactly once
-- **Priority score** computed live in SQL from severity, upvotes, age, and escalation level
-- **Officer actions** with a validated status flow, and citizen reopen within 7 days
-- **Admin analytics** using window functions: ward ranking, hotspots, officer performance, weekly trend
+Follow the [demo guide](DEMO.md) for setup, synthetic accounts, and the three-minute walkthrough. The [release report](RELEASE.md) records the local build, lint, 22 passing MySQL integration tests, and outstanding hosted checks.
 
-## Architecture
-React (Vercel) -> Express API (Render) -> MySQL (Aiven)
-GitHub Actions calls a protected endpoint every 10 minutes to run escalation.
+## Upgrade the existing deployment
 
-<insert diagram image>
+Use the existing projects and database. The URLs below assume the original domains are still in use.
 
-## Database
-<insert ER diagram image>
-
-## Engineering notes
-- Escalation is idempotent: a row lock with re-check, plus a UNIQUE key on (issue_id, to_level)
-- Booking-style writes use transactions, so an issue and its history row are saved together
-- Integration tests (Jest, Supertest) cover duplicate detection and concurrent escalation runs
-- Known limitations: free-tier cold starts; analytics use simulated data
-
-## Run locally
-1. Create the databases by running `backend/schema.sql`
-2. Copy `.env.example` to `.env` and fill in your values
-3. `cd backend && npm install && node seed-officers.js && npm start`
-4. `cd frontend && npm install && npm run dev`
-
-## Tests
-`cd backend && npm test`
-
-## Screenshots
-<report map, officer queue, admin dashboard>
+1. From this repository, push the candidate with `git push -u origin release/verified-repairs`. Open a pull request into the production branch and check CI. If merging triggers deployment, keep the PR open until the database and service settings are ready.
+2. Configure the existing Render service with root `backend`, Node `24.14.0`, build `npm ci`, and start `npm start`. Set `NODE_ENV=production`, `FRONTEND_URL=https://civic-reporter-puce.vercel.app`, and your Aiven settings for `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, and `DB_CA` (full CA certificate). Supply distinct random values of at least 32 characters each for `JWT_SECRET` and `JOB_KEY`. Keep existing valid secrets. Leave `PUBLIC_SYNTHETIC_DEMO` unset.
+3. Configure the existing Vercel project with root `frontend`, build `npm run build`, output `dist`, and Production environment variable `VITE_API_URL=https://civic-reporter-ipb5.onrender.com/api`. In GitHub Actions, set the `API_URL` secret to the Render origin without `/api` and `JOB_KEY` to the Render job key.
+4. Rehearse the migration on an isolated database copy using the [verification and recovery steps](RELEASE.md#hosted-verification-and-recovery). For production cutover, pause writes including scheduled escalation, take a recoverable backup, and record the issue count and a known case. From the release checkout, in `backend` with the intended Aiven settings explicitly loaded, run `npm ci` followed by `node migrate.js`. Verify the issue count and historical case before proceeding. Use the demo initializer only on fresh synthetic databases.
+5. Merge the PR and deploy the merged commit on Render, then Vercel. If both auto-deploy, keep writes paused until both are ready. Check that Render `/health` returns `ok: true` and that its commit matches both the deployed Git SHA and Vercel `/release.json`. Sign in, check the historical case and staff queue, then resume writes and scheduled escalation. If verification fails, keep writes paused and follow the recovery procedure in the release report.
