@@ -10,7 +10,7 @@ const OPEN = `('reported','assigned','in_progress','reopened')`;
 const AVG_MIN = `AVG(CASE WHEN i.status = 'resolved'
                           THEN TIMESTAMPDIFF(MINUTE, i.created_at, i.resolved_at) END)`;
 // 1 when the issue took longer than its ORIGINAL deadline (open issues use "now")
-const BREACHED = `(COALESCE(i.resolved_at, NOW()) > DATE_ADD(i.created_at, INTERVAL c.sla_hours HOUR))`;
+const BREACHED = `(COALESCE(i.resolved_at, NOW()) > COALESCE((SELECT original_due_at FROM issue_deadlines WHERE issue_id=i.id), DATE_ADD(i.created_at, INTERVAL c.sla_hours HOUR)))`;
 
 function run(sql) {
   return async (req, res) => {
@@ -35,7 +35,7 @@ router.get('/summary', async (req, res) => {
               ROUND(100 * SUM(${BREACHED}) / COUNT(*), 1) AS sla_breach_pct
        FROM issues i JOIN categories c ON c.id = i.category_id`
     );
-    const [[u]] = await db.query('SELECT COUNT(*) AS merged_duplicates FROM upvotes');
+    const [[u]] = await db.query('SELECT COUNT(*) AS merged_duplicates FROM upvotes u JOIN issues i ON i.id=u.issue_id WHERE u.user_id<>i.reporter_id');
     const reports = Number(s.total_issues) + Number(u.merged_duplicates);
     res.json({
       ...s,
@@ -111,5 +111,7 @@ router.get('/trend', run(
    FROM weekly
    ORDER BY week_start`
 ));
+
+router.get('/impact',require('../workflow').endpoint(async (req,res)=>res.json(await require('../impact')())));
 
 module.exports = router;

@@ -33,9 +33,7 @@ async function escalateIssue(issueId) {
       [LEVELS[to].role]
     );
     if (!targets.length) {
-      console.warn(`No ${LEVELS[to].role} user exists; issue ${issue.id} not escalated`);
-      await conn.rollback();
-      return false;
+      throw Error('Missing escalation assignee for case '+issue.id);
     }
 
     // The UNIQUE (issue_id, to_level) key makes a duplicate escalation fail here
@@ -46,7 +44,7 @@ async function escalateIssue(issueId) {
 
     await conn.query(
       `UPDATE issues
-       SET escalation_level = ?, assigned_to = ?,
+       SET escalation_level = ?, assigned_to = ?, status = IF(status='reported','assigned',status),
            due_at = DATE_ADD(NOW(), INTERVAL ? HOUR)
        WHERE id = ?`,
       [to, targets[0].id, issue.sla_hours, issue.id]
@@ -55,7 +53,7 @@ async function escalateIssue(issueId) {
     await conn.query(
       `INSERT INTO issue_updates (issue_id, actor_id, old_status, new_status, note)
        VALUES (?, NULL, ?, ?, ?)`,
-      [issue.id, issue.status, issue.status, `Escalated to ${LEVELS[to].name} (SLA missed)`]
+      [issue.id, issue.status, issue.status === 'reported' ? 'assigned' : issue.status, `Escalated to ${LEVELS[to].name} (SLA missed)`]
     );
 
     await conn.commit();
@@ -77,14 +75,17 @@ async function runEscalation() {
     [MAX_LEVEL]
   );
 
+  let errors = 0;
   let count = 0;
   for (const { id } of due) {
     try {
       if (await escalateIssue(id)) count++;
     } catch (err) {
+      errors++;
       console.error('Escalation failed for issue', id, err.message);
     }
   }
+  if (errors) throw Error(errors+' escalation(s) failed');
   if (count) console.log(`Escalated ${count} issue(s)`);
   return count;
 }

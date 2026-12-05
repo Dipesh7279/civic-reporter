@@ -3,6 +3,8 @@ const bcrypt = require('bcrypt');
 const db = require('./db');
 
 async function seed() {
+  if (!['127.0.0.1','localhost'].includes(process.env.DB_HOST) || !/^civic_demo_/.test(process.env.DB_NAME) || process.env.NODE_ENV==='production')
+    throw Error('Shared staff accounts require a local synthetic demo schema');
   const hash = await bcrypt.hash('officer123', 10);
   const [wards] = await db.query('SELECT id FROM wards');
   const [cats] = await db.query('SELECT id FROM categories');

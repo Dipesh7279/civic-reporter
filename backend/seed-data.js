@@ -15,6 +15,8 @@ const CENTERS = [
 const TOTAL = 600;
 
 async function seed() {
+  if(process.env.NODE_ENV==='production' || !['localhost','127.0.0.1'].includes(process.env.DB_HOST))
+    throw Error('Bulk synthetic data requires local development MySQL');
   const hash = await bcrypt.hash('citizen123', 10);
   for (let i = 1; i <= 20; i++) {
     await db.query(
@@ -73,6 +75,8 @@ async function seed() {
         [r.insertId, pick(citizens).id]);
     }
   }
+  await require('./migrate')(db);
+  await db.query("INSERT INTO dataset_info VALUES(1,'Includes synthetic demonstration data') ON DUPLICATE KEY UPDATE label='Includes synthetic demonstration data'");
   console.log(`Seeded ${TOTAL} issues`);
   process.exit(0);
 }

@@ -23,7 +23,7 @@ if (process.env.DB_CA) {
 
 
 // On Render, a missing certificate is the most likely cause of the "offset" error
-if (process.env.RENDER && !ssl) {
+if ((process.env.RENDER || process.env.NODE_ENV === 'production') && !ssl) {
   throw new Error('DB_CA is missing or empty on Render. Set it to the full ca.pem text.');
 }
 
@@ -32,5 +32,5 @@ module.exports = {
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
   port,
-  ...(ssl && { ssl })
+  ...(ssl && { ssl: { ...ssl, rejectUnauthorized:true, verifyIdentity:true } })
 };

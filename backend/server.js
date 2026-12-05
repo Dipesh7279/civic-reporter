@@ -3,16 +3,43 @@ const cors = require('cors');
 const db = require('./db');
 const { runEscalation } = require('./jobs/escalation');
 
+require('./public-config')(process.env);
 const app = express();
-app.use(cors({ origin: process.env.FRONTEND_URL || 'http://localhost:5173' }));
-app.use(express.json());
+if (process.env.RENDER) app.set('trust proxy',1);
+const configuredFrontendOrigins = (process.env.FRONTEND_URL || '')
+  .split(',')
+  .map(origin => origin.trim())
+  .filter(Boolean);
+
+if (configuredFrontendOrigins.length === 0) {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Set FRONTEND_URL to the deployed frontend origin.');
+  }
+  configuredFrontendOrigins.push('http://localhost:5173');
+}
+
+const allowedOrigins = configuredFrontendOrigins.map(origin => {
+  let parsed;
+  try {
+    parsed = new URL(origin);
+  } catch {
+    throw new Error('FRONTEND_URL must contain comma-separated HTTP(S) origins.');
+  }
+  if (!['http:', 'https:'].includes(parsed.protocol)) {
+    throw new Error('FRONTEND_URL must contain comma-separated HTTP(S) origins.');
+  }
+  return parsed.origin;
+});
+
+app.use(cors({ origin: allowedOrigins }));
+app.use(express.json({limit:'3mb'}));
 
 app.get('/', (req, res) => res.send('Civic API is running'));
 
 app.get('/health', async (req, res) => {
   try {
     const [rows] = await db.query('SELECT COUNT(*) AS wards FROM wards');
-    res.json({ ok: true, wards: rows[0].wards });
+    res.json({ ok: true, wards: rows[0].wards, commit: process.env.RENDER_GIT_COMMIT || null, node: process.versions.node });
   } catch (err) {
     console.error(err);
     res.status(500).json({ ok: false });
@@ -61,7 +88,7 @@ if (require.main === module) {
     finally { escalationRunning = false; }
   });
 
-  app.listen(process.env.PORT || 5001, () => console.log('Civic API running'));
+  app.listen(process.env.PORT || 5001, process.env.HOST, () => console.log('Civic API running'));
 }
 
 module.exports = app;
